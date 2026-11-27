@@ -357,6 +357,15 @@ input[type="date"]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid
 .ultimo.parc{border-color:#FFC94A}
 .ultimo.compacto{font-size:13px;padding:8px 12px;margin:-4px 0 14px}
 .ultimo .s-badge.warn{background:#FFC94A;color:#020A3D}
+.undo{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:34px;height:34px;padding:0 9px;border:0;border-radius:9px;background:#3EE39A;color:#020A3D;font:inherit;font-size:20px;font-weight:800;line-height:1;cursor:pointer;flex:none}
+.undo:hover{filter:brightness(1.08)}
+.undo:disabled{opacity:.5;cursor:wait}
+.ultimo{position:relative}
+.undo{position:relative}
+.undo span{position:absolute;top:calc(100% + 6px);right:0;white-space:nowrap;background:#FFC94A;color:#020A3D;font-size:13px;font-weight:700;padding:6px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.35);z-index:5}
+.undo.conf{background:#FFC94A}
+@media (min-width:1360px){.ultimo .undo{position:absolute;left:calc(100% + 14px);top:50%;transform:translateY(-50%);margin:0}.ultimo .undo span{right:auto;left:0}}
+.ultimo>span:nth-child(2){flex:1 1 300px}
 .deshacer{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:2px dashed var(--line);margin-bottom:14px;font-size:14px}
 .deshacer small{color:var(--muted)}
 .note ul{margin:6px 0 8px 18px;padding:0}
@@ -940,9 +949,9 @@ function calendario(M,attr,sel,extra){const off=(new Date(M.y,M.m-1,1).getDay()+
   for(let d=1;d<=M.days;d++){const c=claseDia(M,d);h+=`<button type="button" ${attr(d)} class="${c}${d===sel?" sel":""}${extra?extra(d):""}" title="${fechaLarga(M,d)} · ${txtDia(c)}">${d}</button>`}
   return h+`</div>${leyendaDias(M)}`}
 // cartel con el último reporte subido
-function cartelUltimo(compacto){const c=(S.cargas||[])[0];if(!c)return "";const mk=(c.meses||[])[0],M=MESES[MES_IDX[mk]];if(!M||!c.hasta)return "";
+function cartelUltimo(compacto,extra){const c=(S.cargas||[])[0];if(!c)return "";const mk=(c.meses||[])[0],M=MESES[MES_IDX[mk]];if(!M||!c.hasta)return "";
   const ok=new Date(c.at)>=new Date(M.y,M.m-1,c.hasta+1,0,0,0);
-  return `<div class="ultimo ${ok?"ok":"parc"}${compacto?" compacto":""}"><span class="s-badge ${ok?"ok":"warn"}">${ok?"✓ Completo":"⚠ Incompleto"}</span><span>Último reporte: subido el <b>${fechaCorta(c.at)}</b>${c.por?` por ${esc(c.por)}`:""} · cubre hasta el <b>${fechaLarga(M,c.hasta).toLowerCase()}</b>${ok?"":" · hay que volver a subirlo cuando termine el día"}</span></div>`}
+  return `<div class="ultimo ${ok?"ok":"parc"}${compacto?" compacto":""}"><span class="s-badge ${ok?"ok":"warn"}">${ok?"✓ Completo":"⚠ Incompleto"}</span><span>Último reporte: subido el <b>${fechaCorta(c.at)}</b>${c.por?` por ${esc(c.por)}`:""} · cubre hasta el <b>${fechaLarga(M,c.hasta).toLowerCase()}</b>${ok?"":" · hay que volver a subirlo cuando termine el día"}</span>${extra||""}</div>`}
 function ultimoDia(M){return M.key===todayKey?today.getDate():M.key<todayKey?M.days:0}
 function viewTabla(){
   const modo=`<div class="seg" role="group" aria-label="Vista"><button type="button" data-tmodo="mes" aria-pressed="${S.tablaModo!=="dia"}">Por mes</button><button type="button" data-tmodo="dia" aria-pressed="${S.tablaModo==="dia"}">Por día</button></div>`;
@@ -996,14 +1005,14 @@ function controlesCarga(U,M,hasta){const av=[],mk=M.key,doc=S.diario[mk]||{},cor
 // botón para deshacer el último cambio guardado
 function bloqueDeshacer(){if(S.hist==null){setTimeout(cargarHistorial,0);return ""}if(S.hist==="cargando"||!S.hist.length)return "";
   const i=S.hist.findIndex(x=>x.v===S.histActual),act=S.hist[i<0?0:i],prev=S.hist[(i<0?0:i)+1];
-  return `<div class="deshacer"><div><b>Último cambio:</b> ${esc(act.nota||"Cambio de datos")} <small>· ${fechaCorta(act.at)} · ${esc(act.por||"")}</small></div>
-    ${prev?`<button type="button" class="btn" data-deshacer="${prev.v}" ${S.saving?"disabled":""}>${S.confirmUndo?"Tocá de nuevo para confirmar":"↶ Deshacer el último cambio"}</button>`:`<small>No hay cambios anteriores para deshacer.</small>`}</div>`}
+  if(!prev)return "";const tip="Deshacer el último cambio: "+(act.nota||"cambio de datos")+" ("+fechaCorta(act.at)+(act.por?" · "+act.por:"")+")";
+  return `<button type="button" class="undo${S.confirmUndo?" conf":""}" data-deshacer="${prev.v}" title="${esc(tip)}" aria-label="${esc(tip)}" ${S.saving?"disabled":""}>↶${S.confirmUndo?"<span>¿Deshacer? Tocá otra vez</span>":""}</button>`}
 
 function viewCargar(){
   const U=S.up;let h=`<section><div class="sec-head"><h2>Cargar reporte del CRM</h2></div><p class="help-top">Subí el <b>Resumen de Acciones Comerciales</b> que bajás de Tecnom. Se toma la columna <b>Total</b> de procesos comerciales nuevos como datos y <b>Vendidos</b> como ventas.</p>`;
   if(!puedeEditar())return `<section><div class="state">Solo los analistas de Marketing pueden cargar reportes. Tocá <b>Ingresar</b> arriba.</div></section>`;
   if(S.msg)h+=`<p class="note ${S.msg.c}">${esc(S.msg.t)}</p>`;
-  h+=cartelUltimo(false)+bloqueDeshacer();
+  {const u=bloqueDeshacer(),c=cartelUltimo(false,u);h+=c||(u?`<div class="ultimo">Último cambio${u}</div>`:"")}
   const{pm,M,hasta}=periodo();
   const visibles=MESES.map((m,k)=>k).filter(k=>MESES[k].key<=todayKey||k===pm);
   h+=`<div class="step panel"><div class="step-h"><span class="n">PASO 1</span><h3>¿Qué período cubre el reporte?</h3></div>
@@ -1132,7 +1141,7 @@ async function terminarEdicion(){if(!S.dirty){S.editar=false;S.msg=null;render()
 
 /* ---------- respaldo: historial de versiones y descarga en Excel ---------- */
 async function api(body){const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...body,usuario:S.cred&&S.cred.u,clave:S.cred&&S.cred.p})});const j=await r.json().catch(()=>({}));if(r.status===401){salir();throw{code:"not_writer"}}if(!r.ok)throw{code:"error"};return j}
-async function cargarHistorial(){S.hist="cargando";try{const j=await api({accion:"historial"});S.hist=j.historial||[];S.histActual=j.actual}catch(e){S.hist=[];S.msg={c:"bad",t:errGuardar(e)}}if(S.view==="respaldo")render()}
+async function cargarHistorial(){S.hist="cargando";try{const j=await api({accion:"historial"});S.hist=j.historial||[];S.histActual=j.actual}catch(e){S.hist=[];S.msg={c:"bad",t:errGuardar(e)}}if(S.view==="respaldo"||S.view==="cargar")render()}
 function viewRespaldo(){
   if(!puedeEditar())return `<section><div class="state">Solo los analistas de Marketing pueden ver el respaldo. Tocá <b>Ingresar</b> arriba.</div></section>`;
   if(S.hist==null)setTimeout(cargarHistorial,0);
@@ -1174,7 +1183,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.hasta!=null){S.perHasta=+t.dataset.hasta;S.calOpen=false;S.okAvisos=false;render();return}
   if(t.dataset.diasel!=null){const[w,d]=t.dataset.diasel.split("|");const mk=MESES[defaultMes()].key;const cur=S.rango&&S.rango.mk===mk?S.rango:null;const M=MESES[defaultMes()];const base=cur||(()=>{const c=[...diasCargados(mk)].sort((a,b)=>b-a)[0]||Math.max(ultimoDia(M),1);return{mk,desde:c,hasta:c}})();
     S.rango={...base,[w]:+d};if(w==="desde"&&S.rango.hasta<S.rango.desde)S.rango.hasta=+d;if(w==="hasta"&&S.rango.desde>S.rango.hasta)S.rango.desde=+d;S.diaOpen=false;render();return}
-  if(t.dataset.deshacer!=null){if(!S.confirmUndo){S.confirmUndo=true;render();return}S.confirmUndo=false;restaurar(t.dataset.deshacer);return}
+  if(t.dataset.deshacer!=null){if(!S.confirmUndo){S.confirmUndo=true;render();clearTimeout(S.undoT);S.undoT=setTimeout(()=>{if(S.confirmUndo){S.confirmUndo=false;render()}},5000);return}S.confirmUndo=false;restaurar(t.dataset.deshacer);return}
   if(t.dataset.cmpat!=null){S.rango2=atajo(t.dataset.cmpat);render();return}
   if(t.dataset.restaurar!=null){const v=t.dataset.restaurar;if(S.confirmRest!==v){S.confirmRest=v;render();return}restaurar(v);return}
   if(t.dataset.action==="excel"){descargarExcel();return}
