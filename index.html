@@ -345,6 +345,25 @@ input[type="password"]{font:inherit;font-size:14px;padding:8px 10px;border:1px s
 .cmp-ctrl{gap:12px}
 .cmp-ctrl .fields{max-width:520px}
 input[type="date"]{font:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);color-scheme:dark}
+.cal-tit{font:800 14px var(--f-body);text-transform:uppercase;letter-spacing:.06em;margin:0 0 8px;color:var(--ink)}
+.cal.cal7{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal.cal7 button{width:auto;height:34px}
+.cal-dow{font:700 11px var(--f-body);color:var(--muted);text-align:center;text-transform:uppercase;padding-bottom:2px}
+.cal .d-parc{background:#FFC94A;color:#020A3D}
+.lg.parc{background:#FFC94A}
+.dd-btn.d-parc small{background:#FFC94A;color:#020A3D}
+.dd-pop{width:min(360px,calc(100vw - 32px))}
+.ultimo{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:14px;margin-bottom:14px}
+.ultimo.parc{border-color:#FFC94A}
+.ultimo.compacto{font-size:13px;padding:8px 12px;margin:-4px 0 14px}
+.ultimo .s-badge.warn{background:#FFC94A;color:#020A3D}
+.deshacer{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:12px 14px;border-radius:12px;border:2px dashed var(--line);margin-bottom:14px;font-size:14px}
+.deshacer small{color:var(--muted)}
+.note ul{margin:6px 0 8px 18px;padding:0}
+.note li{margin:4px 0}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+.legend-days{display:flex;flex-wrap:wrap;gap:6px 16px}
+.lgi{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 /* ---- escala tipográfica única ---- */
 .brand h1{font-size:24px}
 h2{font-size:14px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -629,7 +648,7 @@ function viewResumen(){
   let ritmo="";
   if(esActual){const pd=quedan>0?Math.max(faltanV,0)/quedan:0;
     ritmo=`<div class="kpi panel"><div class="lbl">Para llegar</div><div class="big num">${fInt(Math.max(faltanV,0))}<span> ventas</span></div><div class="sub">${faltanV>0?`para llegar a la meta de ${MES_LARGO[m.lbl]}`:`Meta del mes cumplida`}</div></div>`}
-  const kpis=`<section><div class="headline ${stT.c}"><span class="s-badge ${stT.c}">${stT.t.replace("atrasada","atrasado")}</span><p>${head}</p></div>
+  const kpis=`<section><div class="headline ${stT.c}"><span class="s-badge ${stT.c}">${stT.t.replace("atrasada","atrasado")}</span><p>${head}</p></div>${cartelUltimo(true)}
   <div class="kpis">
     <div class="kpi panel"><div class="lbl">Ventas</div><div class="big num">${fInt(t.ventas)}<span> de ${fInt(t.objV)}</span></div>${bar(t.alcV,pace,stV.c)}<div class="sub">${hoyTxt(t.objV,t.ventas)}</div></div>
     <div class="kpi panel"><div class="lbl">Datos</div><div class="big num">${fInt(t.datos)}<span> de ${fInt(t.des)}</span></div>${bar(t.alcD,pace,stD.c)}<div class="sub">${hoyTxt(t.des,t.datos)}</div></div>
@@ -900,6 +919,30 @@ function tarjetaAvance(sede,ix,a){const per=ix.length===12?"todo el ciclo":ix.le
     ${bloque("Datos",a.datos,Math.round(a.des),a.paceD,"brindados","deseados")}
     ${bloque("Ventas",a.ventas,a.objV,a.paceV,"vendidas","de objetivo")}</aside>`}
 function diasCargados(mk){const d=S.diario[mk];return new Set(Object.keys((d&&d.cortes)||{}).map(Number))}
+const DIAS_SEM=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+const pad2=d=>String(d).padStart(2,"0");
+function fechaLarga(M,d){return `${cap(DIAS_SEM[new Date(M.y,M.m-1,d).getDay()])} ${d} de ${MES_LARGO[M.lbl]}`}
+function fechaCorta(iso){const f=new Date(iso);return `${DIAS_SEM[f.getDay()]} ${f.getDate()}/${f.getMonth()+1} a las ${pad2(f.getHours())}:${pad2(f.getMinutes())}`}
+// hora en que se subió el reporte de ese día (lo guardado o, si no, el historial de cargas)
+function subidoDe(mk,d){const doc=S.diario[mk]||{};const x=(doc.subido||{})[pad2(d)];if(x)return x;
+  const c=(S.cargas||[]).filter(z=>(z.meses||[]).includes(mk)&&+z.hasta===d).sort((a,b)=>a.at<b.at?1:-1)[0];return c?c.at:null}
+// un día está completo si el reporte se subió después de que terminó ese día
+function diaCompleto(mk,d){const at=subidoDe(mk,d);if(!at)return true;const[y,m]=mk.split("_").map(Number);return new Date(at)>=new Date(y,m-1,d+1,0,0,0)}
+function claseDia(M,d){const last=ultimoDia(M);if(diasCargados(M.key).has(d))return diaCompleto(M.key,d)?"d-ok":"d-parc";return d<=last?"d-pend":"d-fut"}
+function txtDia(c){return c==="d-ok"?"✓ cargado":c==="d-parc"?"⚠ incompleto":c==="d-pend"?"falta cargar":"todavía no llegó"}
+function leyendaDias(M){const last=ultimoDia(M),car=diasCargados(M.key);let pend=0,parc=0;for(let d=1;d<=M.days;d++){const c=claseDia(M,d);if(c==="d-pend")pend++;if(c==="d-parc")parc++}
+  const it=(c,t)=>`<span class="lgi"><span class="lg ${c}"></span>${t}</span>`;
+  return `<p class="legend-days">${it("ok","Completo")}${it("parc","Incompleto, volver a subir"+(parc?` <b>(${parc})</b>`:""))}${it("pend","Falta cargar"+(pend?` <b>(${pend})</b>`:""))}${it("fut","Todavía no llegó")}</p>`}
+// calendario con días de la semana; attr arma el data-* de cada botón
+function calendario(M,attr,sel,extra){const off=(new Date(M.y,M.m-1,1).getDay()+6)%7;let h=`<div class="cal-tit">${cap(MES_LARGO[M.lbl])} ${M.y}</div><div class="cal cal7">`;
+  h+=["Lu","Ma","Mi","Ju","Vi","Sá","Do"].map(x=>`<span class="cal-dow">${x}</span>`).join("")+Array.from({length:off},()=>`<span></span>`).join("");
+  for(let d=1;d<=M.days;d++){const c=claseDia(M,d);h+=`<button type="button" ${attr(d)} class="${c}${d===sel?" sel":""}${extra?extra(d):""}" title="${fechaLarga(M,d)} · ${txtDia(c)}">${d}</button>`}
+  return h+`</div>${leyendaDias(M)}`}
+// cartel con el último reporte subido
+function cartelUltimo(compacto){const c=(S.cargas||[])[0];if(!c)return "";const mk=(c.meses||[])[0],M=MESES[MES_IDX[mk]];if(!M||!c.hasta)return "";
+  const ok=new Date(c.at)>=new Date(M.y,M.m-1,c.hasta+1,0,0,0);
+  return `<div class="ultimo ${ok?"ok":"parc"}${compacto?" compacto":""}"><span class="s-badge ${ok?"ok":"warn"}">${ok?"✓ Completo":"⚠ Incompleto"}</span><span>Último reporte: subido el <b>${fechaCorta(c.at)}</b>${c.por?` por ${esc(c.por)}`:""} · cubre hasta el <b>${fechaLarga(M,c.hasta).toLowerCase()}</b>${ok?"":" · hay que volver a subirlo cuando termine el día"}</span></div>`}
 function ultimoDia(M){return M.key===todayKey?today.getDate():M.key<todayKey?M.days:0}
 function viewTabla(){
   const modo=`<div class="seg" role="group" aria-label="Vista"><button type="button" data-tmodo="mes" aria-pressed="${S.tablaModo!=="dia"}">Por mes</button><button type="button" data-tmodo="dia" aria-pressed="${S.tablaModo==="dia"}">Por día</button></div>`;
@@ -911,12 +954,10 @@ function tablaDia(){
   const ultCarg=[...carg].filter(d=>d<=M.days).sort((a,b)=>b-a)[0]||Math.max(last,1);
   let r=S.rango&&S.rango.mk===M.key?S.rango:{mk:M.key,desde:ultCarg,hasta:ultCarg};
   let desde=Math.min(r.desde,r.hasta),hasta=Math.max(r.desde,r.hasta);
-  const cls=d=>carg.has(d)?"d-ok":d<=last?"d-pend":"d-fut";
-  const pend=nums.filter(d=>d<=last&&!carg.has(d)).length;
+  const cls=d=>claseDia(M,d);
   const ddField=(which,val,lbl)=>`<div class="field hasta-dd dia-dd"><label for="dd-${which}">${lbl}</label>
-    <button type="button" id="dd-${which}" class="dd-btn ${cls(val)}" data-diaopen="${which}" aria-expanded="${S.diaOpen===which}" aria-haspopup="true"><span>${val} de ${MES_LARGO[M.lbl]}${M.key===todayKey&&val===today.getDate()?" (hoy)":""}</span><small>${carg.has(val)?"✓ cargado":val<=last?"falta cargar":"no llegó"}</small><b aria-hidden="true">▾</b></button>
-    ${S.diaOpen===which?`<div class="dd-pop left" role="dialog" aria-label="Elegí el día"><div class="cal">${nums.map(d=>`<button type="button" data-diasel="${which}|${d}" class="${cls(d)}${d===val?" sel":""}${d>=desde&&d<=hasta?" inr":""}" title="${carg.has(d)?"Cargado":d<=last?"Falta cargar":"Todavía no llegó"}">${d}</button>`).join("")}</div>
-    <p class="legend-days"><span class="lg ok"></span>Cargado <span class="lg pend"></span>Falta cargar${pend?` <b>(${pend})</b>`:""} <span class="lg fut"></span>Todavía no llegó</p></div>`:""}</div>`;
+    <button type="button" id="dd-${which}" class="dd-btn ${cls(val)}" data-diaopen="${which}" aria-expanded="${S.diaOpen===which}" aria-haspopup="true"><span>${fechaLarga(M,val)}${M.key===todayKey&&val===today.getDate()?" (hoy)":""}</span><small>${txtDia(cls(val))}</small><b aria-hidden="true">▾</b></button>
+    ${S.diaOpen===which?`<div class="dd-pop left" role="dialog" aria-label="Elegí el día">${calendario(M,d=>`data-diasel="${which}|${d}"`,val,d=>d>=desde&&d<=hasta?" inr":"")}</div>`:""}</div>`;
   const pick=`<div class="fields rango">${ddField("desde",desde,"Desde")}${ddField("hasta",hasta,"Hasta")}</div>`;
   const sumR=(s)=>{let a=[0,0],any=false;for(let d=desde;d<=hasta;d++){const day=dias[dd(d)];if(!day)continue;for(const k in day){if(s!=="TOTAL"&&k!==s)continue;any=true;a[0]+=day[k][0]||0;a[1]+=day[k][1]||0}}return any?a:(carg.size?[0,0]:null)};
   const acum=(s)=>{let a=[0,0],any=false;for(let d=1;d<=hasta;d++){const day=dias[dd(d)];if(!day)continue;for(const k in day){if(s!=="TOTAL"&&k!==s)continue;any=true;a[0]+=day[k][0]||0;a[1]+=day[k][1]||0}}return any?a:null};
@@ -943,20 +984,34 @@ function viewTablaMes(){
   <div class="tbl-stack">${list.map(([s,n])=>tablaSede(s,n)).join("")}</div></section>`}
 
 /* ---------- carga del reporte ---------- */
+/* controles para no romper los datos al cargar un reporte */
+function controlesCarga(U,M,hasta){const av=[],mk=M.key,doc=S.diario[mk]||{},cortes=doc.cortes||{},car=diasCargados(mk);
+  const tot=Object.values(U.s).reduce((a,v)=>a+v.datos+v.ventas,0);if(!tot)av.push("El reporte da <b>0</b> datos y 0 ventas en todas las sedes. ¿Es el archivo correcto?");
+  if(M.key===todayKey&&hasta===today.getDate())av.push(`Elegiste <b>hoy</b> como "Hasta", pero el día todavía no terminó: va a quedar como <b>incompleto</b> y mañana hay que volver a subirlo.`);
+  const ant=[...car].filter(d=>d<hasta).sort((a,b)=>b-a)[0];
+  if(ant){const c=cortes[pad2(ant)]||{},baja=[];for(const[k,n]of SEDES){const v=U.s[k],o=c[k];if(v&&o&&(v.datos<o[0]||v.ventas<o[1]))baja.push(`${n.replace(/^Sede /,"")} (${fInt(v.ventas)} ventas / ${fInt(v.datos)} datos, el ${ant} tenía ${fInt(o[1])} / ${fInt(o[0])})`)}
+    if(baja.length)av.push(`Estos números son <b>menores</b> que los del ${fechaLarga(M,ant).toLowerCase()}, y como el reporte es acumulado no deberían bajar: ${baja.join("; ")}. Revisá que el reporte esté bajado del 1 al ${hasta} de ${MES_LARGO[M.lbl]}.`)}
+  const desp=[...car].filter(d=>d>hasta).sort((a,b)=>a-b);if(desp.length)av.push(`Ya hay días cargados <b>después</b> del ${hasta} (${desp.join(", ")}). Si guardás, esos días se borran y hay que volver a subirlos.`);
+  return av}
+// botón para deshacer el último cambio guardado
+function bloqueDeshacer(){if(S.hist==null){setTimeout(cargarHistorial,0);return ""}if(S.hist==="cargando"||!S.hist.length)return "";
+  const i=S.hist.findIndex(x=>x.v===S.histActual),act=S.hist[i<0?0:i],prev=S.hist[(i<0?0:i)+1];
+  return `<div class="deshacer"><div><b>Último cambio:</b> ${esc(act.nota||"Cambio de datos")} <small>· ${fechaCorta(act.at)} · ${esc(act.por||"")}</small></div>
+    ${prev?`<button type="button" class="btn" data-deshacer="${prev.v}" ${S.saving?"disabled":""}>${S.confirmUndo?"Tocá de nuevo para confirmar":"↶ Deshacer el último cambio"}</button>`:`<small>No hay cambios anteriores para deshacer.</small>`}</div>`}
+
 function viewCargar(){
   const U=S.up;let h=`<section><div class="sec-head"><h2>Cargar reporte del CRM</h2></div><p class="help-top">Subí el <b>Resumen de Acciones Comerciales</b> que bajás de Tecnom. Se toma la columna <b>Total</b> de procesos comerciales nuevos como datos y <b>Vendidos</b> como ventas.</p>`;
   if(!puedeEditar())return `<section><div class="state">Solo los analistas de Marketing pueden cargar reportes. Tocá <b>Ingresar</b> arriba.</div></section>`;
   if(S.msg)h+=`<p class="note ${S.msg.c}">${esc(S.msg.t)}</p>`;
+  h+=cartelUltimo(false)+bloqueDeshacer();
   const{pm,M,hasta}=periodo();
   const visibles=MESES.map((m,k)=>k).filter(k=>MESES[k].key<=todayKey||k===pm);
-  const carg=diasCargados(M.key),last=ultimoDia(M),pendC=Array.from({length:last},(_,d)=>d+1).filter(d=>!carg.has(d)).length;
   h+=`<div class="step panel"><div class="step-h"><span class="n">PASO 1</span><h3>¿Qué período cubre el reporte?</h3></div>
     <div class="fields"><div class="field"><label for="p-mes">Mes</label><select id="p-mes" data-per="mes">${visibles.map(k=>`<option value="${k}" ${k===pm?"selected":""}>${MES_LARGO[MESES[k].lbl]} ${MESES[k].y}</option>`).join("")}</select></div>
     <div class="field"><label>Desde</label><div class="fixed">1 de ${MES_LARGO[M.lbl]}</div></div>
     <div class="field hasta-dd"><label for="p-hasta">Hasta</label>
-      <button type="button" id="p-hasta" class="dd-btn ${carg.has(hasta)?"d-ok":hasta<=last?"d-pend":""}" data-calopen="1" aria-expanded="${!!S.calOpen}" aria-haspopup="true"><span>${hasta} de ${MES_LARGO[M.lbl]}${M.key===todayKey&&hasta===today.getDate()?" (hoy)":""}</span><small>${carg.has(hasta)?"✓ cargado":hasta<=last?"falta cargar":""}</small><b aria-hidden="true">▾</b></button>
-      ${S.calOpen?`<div class="dd-pop" role="dialog" aria-label="Elegí hasta qué día cubre el reporte"><div class="cal">${Array.from({length:M.days},(_,d)=>d+1).map(d=>`<button type="button" data-hasta="${d}" class="${carg.has(d)?"d-ok":d<=last?"d-pend":"d-fut"}${d===hasta?" sel":""}" title="${carg.has(d)?"Cargado":d<=last?"Falta cargar":"Todavía no llegó"}">${d}</button>`).join("")}</div>
-      <p class="legend-days"><span class="lg ok"></span>Cargado <span class="lg pend"></span>Falta cargar${pendC?` <b>(${pendC})</b>`:""} <span class="lg fut"></span>Todavía no llegó</p></div>`:""}</div></div></div>`;
+      <button type="button" id="p-hasta" class="dd-btn ${claseDia(M,hasta)}" data-calopen="1" aria-expanded="${!!S.calOpen}" aria-haspopup="true"><span>${fechaLarga(M,hasta)}${M.key===todayKey&&hasta===today.getDate()?" (hoy)":""}</span><small>${txtDia(claseDia(M,hasta))}</small><b aria-hidden="true">▾</b></button>
+      ${S.calOpen?`<div class="dd-pop" role="dialog" aria-label="Elegí hasta qué día cubre el reporte">${calendario(M,d=>`data-hasta="${d}"`,hasta)}</div>`:""}</div></div></div>`;
   h+=`<div class="step panel"><div class="step-h"><span class="n">PASO 2</span><h3>Subí el Excel</h3></div><label class="drop" id="drop" for="file"><strong>${U?esc(U.fileName):"Arrastrá el Excel acá"}</strong><p>${U?"Elegí otro archivo para reemplazarlo":"o hacé clic para elegirlo."}</p><input type="file" id="file" accept=".xlsx,.xls,.csv" hidden></label></div>`;
   if(U&&U.ok){
     h+=`<div class="step panel"><div class="step-h"><span class="n">PASO 3</span><h3>Revisar y guardar</h3></div>
@@ -965,8 +1020,9 @@ function viewCargar(){
       ${SEDES.map(([k,n])=>{const v=U.s[k];if(!v)return `<tr><th scope="row">${n}</th><td class="na" colspan="3">no viene en el reporte · sin cambio</td></tr>`;const old=realOf(k,pm);
         return `<tr><th scope="row">${n}</th><td><b>${fInt(v.datos)}</b></td><td><b>${fInt(v.ventas)}</b></td><td><small style="color:var(--muted)">${old?`${fInt(old.datos)} datos · ${fInt(old.ventas)} ventas`:"—"}</small></td></tr>`}).join("")}
       </tbody></table></div>
-      <div><button type="button" class="btn primary" data-action="guardar" ${!puedeEditar()||S.saving?"disabled":""}>${S.saving?"Guardando…":`Guardar en ${MES_LARGO[M.lbl]}`}</button></div></div>`}
-  if(S.cargas.length){h+=`<div class="step panel"><div class="step-h"><h3>Últimas cargas</h3></div><div class="hist">${S.cargas.map(c=>`<div><span>${esc(c.archivo)} <small>· ${(c.meses||[]).map(k=>MESES[MES_IDX[k]]?.lbl).filter(Boolean).join(", ")}${c.hasta?" hasta el "+c.hasta:""}</small></span><small>${new Date(c.at).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}${c.por&&S.names[c.por]?" · "+esc(S.names[c.por]):""}</small></div>`).join("")}</div></div>`}
+      ${(()=>{const av=controlesCarga(U,M,hasta);S.avisosCarga=av.length;return av.length?`<div class="note bad"><b>Antes de guardar, revisá esto:</b><ul>${av.map(x=>`<li>${x}</li>`).join("")}</ul><label class="chk"><input type="checkbox" id="ok-avisos" data-okavisos="1" ${S.okAvisos?"checked":""}> Lo revisé, guardar igual</label></div>`:""})()}
+      <div><button type="button" class="btn primary" data-action="guardar" ${!puedeEditar()||S.saving||(S.avisosCarga&&!S.okAvisos)?"disabled":""}>${S.saving?"Guardando…":`Guardar en ${MES_LARGO[M.lbl]}`}</button></div></div>`}
+  if(S.cargas.length){h+=`<div class="step panel"><div class="step-h"><h3>Últimas cargas</h3></div><div class="hist">${S.cargas.map(c=>`<div><span>${esc(c.archivo)} <small>· ${(c.meses||[]).map(k=>MESES[MES_IDX[k]]?.lbl).filter(Boolean).join(", ")}${c.hasta?" hasta el "+c.hasta:""}</small></span><small>${new Date(c.at).toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}${c.por?" · "+esc(c.por):""}</small></div>`).join("")}</div></div>`}
   return h+`</section>`}
 function distinct(U,col){const m=new Map();for(const r of U.rows){const v=String(r[col]??"").trim();m.set(v,(m.get(v)||0)+1)}return [...m.entries()].sort((a,b)=>b[1]-a[1])}
 function parseDate(v){
@@ -978,7 +1034,7 @@ function parseDate(v){
   m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);return null}
 function mkey(d){return d.getFullYear()+"_"+String(d.getMonth()+1).padStart(2,"0")}
 function hasVenta(U){return true}
-function periodo(){const pm=S.perMes!=null?S.perMes:baseMes(),M=MESES[pm];const def=M.key===todayKey?today.getDate():M.key<todayKey?M.days:1;return{pm,M,hasta:Math.min(S.perHasta||def,M.days)}}
+function periodo(){const pm=S.perMes!=null?S.perMes:baseMes(),M=MESES[pm];const def=M.key===todayKey?Math.max(today.getDate()-1,1):M.key<todayKey?M.days:1;return{pm,M,hasta:Math.min(S.perHasta||def,M.days)}}
 function compute(U){return{s:U.s,sedesIn:new Set(Object.keys(U.s))}}
 /* Formato fijo del "Resumen de Acciones Comerciales" de Tecnom:
    columna A = equipo/sede, "Total" (procesos comerciales nuevos) = datos, "Vendidos" = ventas.
@@ -1011,7 +1067,7 @@ function autoMapSede(U){if(U.colSede==="")return;for(const[v]of distinct(U,U.col
 function autoVenta(U){if(U.colVenta==="")return;for(const[v]of distinct(U,U.colVenta)){const n=norm(v);if(/vendid|venta|ganad|inscript|matricul|cerrad|concretad/.test(n)&&!/no |perdid|sin /.test(n))U.ventaVals.push(n)}}
 async function readFile(f){S.msg=null;
   if(!window.XLSX){S.msg={c:"bad",t:"No se pudo cargar el lector de Excel. Volvé a abrir la página e intentá de nuevo."};render();return}
-  try{const buf=await f.arrayBuffer();const wb=XLSX.read(buf,{type:"array"});const U={fileName:f.name};parseResumen(U,wb);
+  try{const buf=await f.arrayBuffer();const wb=XLSX.read(buf,{type:"array"});const U={fileName:f.name};parseResumen(U,wb);S.okAvisos=false;
     if(U.ok)S.up=U;else{S.up=null;S.msg={c:"bad",t:"Este archivo no tiene el formato del Resumen de Acciones Comerciales: no encontré las columnas Total y Vendidos con las sedes en la primera columna."}}}
   catch(e){S.up=null;S.msg={c:"bad",t:"No se pudo leer el archivo. Verificá que sea el Excel del CRM."}}
   render()}
@@ -1060,10 +1116,11 @@ async function guardar(){
     cortes[dd]=cortes[dd]||{};for(const k of res.sedesIn)cortes[dd][k]=[res.s[k].datos,res.s[k].ventas];
     const dias={};const all=new Set();for(const d in cortes)for(const k in cortes[d])all.add(k);
     for(const k of all){let last=[0,0];Object.keys(cortes).sort().forEach(d=>{const c=cortes[d][k];if(!c)return;dias[d]=dias[d]||{};dias[d][k]=[Math.max(0,c[0]-last[0]),Math.max(0,c[1]-last[1])];last=c})}
-    est.diario[mk]={cortes,dias,at:new Date().toISOString()};
-    est.cargas=[{at:new Date().toISOString(),archivo:U.fileName,meses:[mk],hasta},...est.cargas].slice(0,30);
+    const ahora=new Date().toISOString(),subido={...(prevDoc.subido||{})};for(const d in subido)if(!cortes[d])delete subido[d];subido[dd]=ahora;
+    est.diario[mk]={cortes,dias,subido,at:ahora};
+    est.cargas=[{at:ahora,archivo:U.fileName,meses:[mk],hasta,por:S.cred&&S.cred.u},...est.cargas].slice(0,30);
     await publicar(est,`Reporte ${U.fileName} · del 1 al ${hasta} de ${MES_LARGO[M.lbl]}`);
-    S.up=null;S.msg={c:"ok",t:`Listo: se actualizó ${MES_LARGO[M.lbl]} hasta el ${hasta}.`}}
+    S.up=null;S.okAvisos=false;S.hist=null;S.msg={c:"ok",t:`Listo: se actualizó ${MES_LARGO[M.lbl]} hasta el ${hasta}. Si te equivocaste, tocá "Deshacer el último cambio".`}}
   catch(e){S.msg={c:"bad",t:errGuardar(e)}}
   S.saving=false;render()}
 
@@ -1113,10 +1170,11 @@ function descargarExcel(){
 /* ---------- eventos ---------- */
 document.addEventListener("click",e=>{
   if((S.calOpen||S.diaOpen)&&!e.target.closest(".hasta-dd")){S.calOpen=false;S.diaOpen=false;render()}
-  const t=e.target.closest("[data-cmpat],[data-restaurar],[data-upw],[data-ucancel],[data-udel],[data-diaopen],[data-diasel],[data-gocargar],[data-calopen],[data-hasta],[data-tmodo],[data-scroll],[data-mes],[data-todos],[data-more],[data-sede],[data-metric],[data-tsede],[data-action]");if(!t)return;
-  if(t.dataset.hasta!=null){S.perHasta=+t.dataset.hasta;S.calOpen=false;render();return}
+  const t=e.target.closest("[data-deshacer],[data-cmpat],[data-restaurar],[data-upw],[data-ucancel],[data-udel],[data-diaopen],[data-diasel],[data-gocargar],[data-calopen],[data-hasta],[data-tmodo],[data-scroll],[data-mes],[data-todos],[data-more],[data-sede],[data-metric],[data-tsede],[data-action]");if(!t)return;
+  if(t.dataset.hasta!=null){S.perHasta=+t.dataset.hasta;S.calOpen=false;S.okAvisos=false;render();return}
   if(t.dataset.diasel!=null){const[w,d]=t.dataset.diasel.split("|");const mk=MESES[defaultMes()].key;const cur=S.rango&&S.rango.mk===mk?S.rango:null;const M=MESES[defaultMes()];const base=cur||(()=>{const c=[...diasCargados(mk)].sort((a,b)=>b-a)[0]||Math.max(ultimoDia(M),1);return{mk,desde:c,hasta:c}})();
     S.rango={...base,[w]:+d};if(w==="desde"&&S.rango.hasta<S.rango.desde)S.rango.hasta=+d;if(w==="hasta"&&S.rango.desde>S.rango.hasta)S.rango.desde=+d;S.diaOpen=false;render();return}
+  if(t.dataset.deshacer!=null){if(!S.confirmUndo){S.confirmUndo=true;render();return}S.confirmUndo=false;restaurar(t.dataset.deshacer);return}
   if(t.dataset.cmpat!=null){S.rango2=atajo(t.dataset.cmpat);render();return}
   if(t.dataset.restaurar!=null){const v=t.dataset.restaurar;if(S.confirmRest!==v){S.confirmRest=v;render();return}restaurar(v);return}
   if(t.dataset.action==="excel"){descargarExcel();return}
@@ -1151,8 +1209,9 @@ document.addEventListener("submit",async e=>{
     if(S.editUser){const x=lista.find(z=>z.u===S.editUser);if(x){x.s=sal;x.h=h}guardarUsuarios(lista,`Contraseña de ${S.editUser} actualizada.`)}
     else{const u=$("#nu-u").value.trim();if(!u){return}if(lista.some(z=>norm(z.u)===norm(u))){S.msg={c:"bad",t:"Ese usuario ya existe."};render();return}lista.push({u,s:sal,h});guardarUsuarios(lista,`Usuario ${u} creado.`)}}});
 document.addEventListener("change",e=>{
+  if(e.target.dataset&&e.target.dataset.okavisos){S.okAvisos=e.target.checked;render();return}
   if(e.target.dataset&&e.target.dataset.cmp){const r=rangoActual(),v=parseD(e.target.value);if(v){let a=e.target.dataset.cmp==="a"?v:r.a,b=e.target.dataset.cmp==="b"?v:r.b;if(a>b){const z=a;a=b;b=z}if(a<CICLO_INI)a=new Date(CICLO_INI);if(b>CICLO_FIN)b=new Date(CICLO_FIN);S.rango2={a,b,t:null};render()}return}const t=e.target;const U=S.up;
-  if(t.dataset.per){if(t.dataset.per==="mes"){S.perMes=+t.value;S.perHasta=null}else S.perHasta=+t.value;render();return}
+  if(t.dataset.per){S.okAvisos=false;if(t.dataset.per==="mes"){S.perMes=+t.value;S.perHasta=null}else S.perHasta=+t.value;render();return}
   if(t.id==="file"&&t.files[0])readFile(t.files[0]);
   else if(t.dataset.edit)editCell(t);
   else if(U&&t.dataset.up==="hoja"){loadSheet(U,t.value);render()}
